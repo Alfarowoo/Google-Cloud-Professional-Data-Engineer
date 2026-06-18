@@ -1,0 +1,70 @@
+# Custom business rules for the Data Quality Framework.
+# Each rule can use one of four evaluation strategies:
+#
+#   query           SQL-like COUNT query (via Polars SQL)
+#   allowed_values  Column must contain only these values
+#   pattern         Column values must match a regex (full match)
+#   expression      Python expression evaluated per row
+#
+# Severity: CRITICAL | WARNING | SUGGESTION
+
+rules:
+  - name: "positive_prices"
+    description: "All prices must be positive"
+    severity: CRITICAL
+    query: "SELECT COUNT(*) FROM {table} WHERE unit_price <= 0"
+
+  - name: "valid_dates"
+    description: "Dates must be in valid range"
+    severity: WARNING
+    query: "SELECT COUNT(*) FROM {table} WHERE order_date < '2020-01-01'"
+
+  - name: "order_status_valid"
+    description: "Order status must be in allowed list"
+    severity: CRITICAL
+    column: status
+    allowed_values:
+      - pending
+      - confirmed
+      - shipped
+      - delivered
+      - cancelled
+
+  - name: "email_format"
+    description: "Email must contain @ and domain"
+    severity: WARNING
+    column: email
+    pattern: "^.*@.*\\..*$"
+
+  - name: "profit_margin_range"
+    description: "Profit margin between -10% and 90%"
+    severity: CRITICAL
+    expression: "margin >= -0.10 and margin <= 0.90"
+
+  - name: "non_empty_names"
+    description: "Customer names must not be empty strings"
+    severity: WARNING
+    column: customer_name
+    pattern: "^.+$"
+
+  - name: "valid_phone"
+    description: "Phone numbers must have at least 7 digits"
+    severity: SUGGESTION
+    column: phone
+    pattern: "^\\+?[0-9\\-\\s\\(\\)]{7,20}$"
+
+  - name: "quantity_positive"
+    description: "Order quantities must be positive integers"
+    severity: CRITICAL
+    expression: "quantity > 0 and isinstance(quantity, int)"
+
+  - name: "discount_range"
+    description: "Discount must be between 0% and 100%"
+    severity: WARNING
+    expression: "discount >= 0.0 and discount <= 1.0"
+
+  - name: "sku_format"
+    description: "SKU must match pattern XXX-9999"
+    severity: WARNING
+    column: sku
+    pattern: "^[A-Z]{3}-[0-9]{4}$"

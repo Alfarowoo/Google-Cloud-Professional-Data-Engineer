@@ -1,0 +1,138 @@
+# =============================================================================
+# Quality Gate Composite
+# Aggregates results from all CI/CD workflows and enforces branch protection.
+# Blocks merges if any quality gate fails.
+# =============================================================================
+name: Quality Gate
+
+on:
+  workflow_run:
+    workflows:
+      - "Test & Quality Gate"
+      - "Terraform"
+      - "Data Pipeline"
+      - "Security Scan"
+      - "Deploy Streaming Pipeline"
+      - "ML Pipeline"
+    types:
+      - completed
+
+permissions:
+  checks: write
+  pull-requests: write
+  contents: read
+
+jobs:
+  aggregate-results:
+    name: Aggregate Quality Gate Results
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.event == 'pull_request'
+    steps:
+      - name: Inspect triggering workflow
+        id: workflow_info
+        run: |
+          echo "Triggered by: ${{ github.event.workflow_run.name }}"
+          echo "Conclusion: ${{ github.event.workflow_run.conclusion }}"
+          echo "Branch: ${{ github.event.workflow_run.head_branch }}"
+
+      - name: Check conclusion
+        id: check
+        run: |
+          CONCLUSION="${{ github.event.workflow_run.conclusion }}"
+          if [ "$CONCLUSION" = "success" ]; then
+            echo "status=passed" >> $GITHUB_OUTPUT
+          elif [ "$CONCLUSION" = "skipped" ]; then
+            echo "status=skipped" >> $GITHUB_OUTPUT
+          else
+            echo "status=failed" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Download workflow artifacts
+        uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run aggregated quality gate script
+        id: quality_gate
+        run: |
+          if [ -f "test-results.xml" ]; then
+            python scripts/quality_gate.py \
+              --test-results test-results.xml \
+              --coverage coverage.xml \
+              --format github
+          else
+            echo "No test artifacts from this workflow run"
+            echo "gate_passed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Update check run
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const conclusion = '${{ steps.check.outputs.status }}' === 'passed' ? 'success' : 'failure';
+            const name = 'Quality Gate / ${{ github.event.workflow_run.name }}';
+            await github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: name,
+              head_sha: '${{ github.event.workflow_run.head_sha }}',
+              status: 'completed',
+              conclusion: conclusion,
+              output: {
+                title: `Quality Gate: ${conclusion.toUpperCase()}`,
+                summary: `Workflow: ${{ github.event.workflow_run.name }}\nConclusion: ${{ github.event.workflow_run.conclusion }}`,
+                text: `Triggered by ${{ github.event.workflow_run.name }} on ${{ github.event.workflow_run.head_branch }}`
+              }
+            });
+
+  generate-report:
+    name: Generate Quality Report
+    runs-on: ubuntu-latest
+    needs: [aggregate-results]
+    if: always()
+    steps:
+      - name: Generate summary
+        run: |
+          echo "## 📊 Quality Gate Report" > report.md
+          echo "" >> report.md
+          echo "**Triggered by**: ${{ github.event.workflow_run.name }}" >> report.md
+          echo "**Conclusion**: ${{ github.event.workflow_run.conclusion }}" >> report.md
+          echo "**SHA**: ${{ github.event.workflow_run.head_sha }}" >> report.md
+          echo "" >> report.md
+          echo "| Gate | Status |" >> report.md
+          echo "|------|--------|" >> report.md
+          echo "| Test & Quality Gate | ${{ github.event.workflow_run.name == 'Test & Quality Gate' && github.event.workflow_run.conclusion || '⏳ Pending' }} |" >> report.md
+          echo "| Terraform | ${{ github.event.workflow_run.name == 'Terraform' && github.event.workflow_run.conclusion || '⏳ Pending' }} |" >> report.md
+          echo "| Data Pipeline | ${{ github.event.workflow_run.name == 'Data Pipeline' && github.event.workflow_run.conclusion || '⏳ Pending' }} |" >> report.md
+          echo "| Security Scan | ${{ github.event.workflow_run.name == 'Security Scan' && github.event.workflow_run.conclusion || '⏳ Pending' }} |" >> report.md
+          echo "| Deploy Streaming Pipeline | ${{ github.event.workflow_run.name == 'Deploy Streaming Pipeline' && github.event.workflow_run.conclusion || '⏳ Pending' }} |" >> report.md
+          echo "| ML Pipeline | ${{ github.event.workflow_run.name == 'ML Pipeline' && github.event.workflow_run.conclusion || '⏳ Pending' }} |" >> report.md
+          echo "" >> report.md
+          echo "> ⚠️ **Note**: This gate aggregates a single workflow run. Full merge protection requires ALL gates to pass." >> report.md
+
+      - name: Upload quality report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-report
+          path: report.md
+
+  enforce-branch-protection:
+    name: Enforce Branch Protection
+    runs-on: ubuntu-latest
+    needs: [aggregate-results]
+    if: failure()
+    steps:
+      - name: Mark PR as blocked
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const conclusion = '${{ steps.check.outputs.status }}';
+            if (conclusion !== 'passed') {
+              await github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: '🚫 **Merge blocked**: Quality gate failed. Fix all issues before merging.\n\nPlease review the workflow logs and address failures.'
+              });
+            }

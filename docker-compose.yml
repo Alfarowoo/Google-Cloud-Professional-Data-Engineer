@@ -1,0 +1,76 @@
+version: "3.9"
+
+services:
+  # ─── Pub/Sub Emulator ──────────────────────────────────────
+  pubsub:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:stable
+    container_name: gcp-pubsub-emulator
+    ports:
+      - "8085:8085"
+    command: >
+      bash -c "gcloud config set project dev-project
+      && gcloud beta emulators pubsub start --host-port=0.0.0.0:8085
+      --project=dev-project"
+    environment:
+      - PUBSUB_PROJECT_ID=dev-project
+      - PUBSUB_EMULATOR_HOST=0.0.0.0:8085
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── MinIO (S3-compatible GCS mock) ────────────────────────
+  minio:
+    image: minio/minio:latest
+    container_name: gcp-gcs-mock
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── Postgres (Metadata store / mock BQ) ───────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: gcp-bq-mock
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=data_platform
+      - POSTGRES_USER=platform
+      - POSTGRES_PASSWORD=platform_pass
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./03-data-warehouse/ddl:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform -d data_platform"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─── API Mock (REST source for ETL) ────────────────────────
+  api-mock:
+    build:
+      context: ./02-etl/sources
+      dockerfile: Dockerfile.api
+    container_name: gcp-api-mock
+    ports:
+      - "8000:8000"
+    environment:
+      - MOCK_PORT=8000
+    volumes:
+      - ./02-etl/sources:/app
+
+volumes:
+  minio-data:
+  postgres-data:

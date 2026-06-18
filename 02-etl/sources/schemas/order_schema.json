@@ -1,0 +1,57 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Order",
+  "description": "Schema for raw e-commerce order data. Each record represents a single line item in an order.",
+  "type": "object",
+  "properties": {
+    "order_id": {
+      "type": "integer",
+      "description": "Unique identifier for the order"
+    },
+    "customer_id": {
+      "type": "integer",
+      "description": "Reference to the customer who placed the order (foreign key to customers)"
+    },
+    "product_id": {
+      "type": "integer",
+      "description": "Reference to the product ordered (foreign key to products)"
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of units ordered"
+    },
+    "unit_price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Price per unit at the time of order"
+    },
+    "total_amount": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Total amount for the line item (quantity * unit_price)"
+    },
+    "order_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the order was placed (ISO 8601)"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["pending", "shipped", "delivered", "cancelled"],
+      "description": "Current status of the order"
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": ["credit_card", "debit_card", "paypal", "wire_transfer"],
+      "description": "Payment method used for the order"
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["web", "mobile", "in_store"],
+      "description": "Sales channel through which the order was placed"
+    }
+  },
+  "required": ["order_id", "customer_id", "product_id", "quantity", "unit_price", "total_amount", "order_date", "status"],
+  "additionalProperties": false
+}

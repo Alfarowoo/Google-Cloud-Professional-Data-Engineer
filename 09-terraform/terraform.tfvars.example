@@ -1,0 +1,112 @@
+# ==============================================================================
+# Terraform Variable Values — Example File
+# ==============================================================================
+# Copy this file to terraform.tfvars and fill in your values.
+# NEVER commit terraform.tfvars to version control — it contains secrets.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+# ==============================================================================
+
+# ── Project & Environment ──────────────────────────────────────────────────────
+
+project_id   = "your-gcp-project-id"
+project_number = "123456789012"
+environment  = "dev"   # dev | staging | prod
+region       = "us-central1"
+
+# ── Naming ─────────────────────────────────────────────────────────────────────
+
+name_prefix  = "gcp-de"
+
+# ── Networking ─────────────────────────────────────────────────────────────────
+
+vpc_config = {
+  vpc_name                = "data-vpc"
+  subnet_name             = "data-subnet"
+  subnet_cidr             = "10.0.0.0/20"
+  private_google_access   = true
+  enable_flow_logs        = false
+}
+
+# ── VPC Service Controls ───────────────────────────────────────────────────────
+
+enable_vpc_service_controls = false
+vpc_sc_perimeter_title      = "data-platform-perimeter"
+
+# ── KMS ────────────────────────────────────────────────────────────────────────
+
+enable_kms       = true
+kms_keyring_name = "data-keyring"
+kms_key_name     = "data-encryption-key"
+
+# ── Labels ─────────────────────────────────────────────────────────────────────
+
+default_labels = {
+  managed_by = "terraform"
+  project    = "data-platform"
+  environment = "dev"    # override per environment
+}
+
+# ── Storage Buckets ────────────────────────────────────────────────────────────
+# Uncomment and customize to override defaults:
+#
+# storage_buckets = {
+#   raw = {
+#     name_suffix    = "raw"
+#     storage_class  = "STANDARD"
+#     versioning     = true
+#     force_destroy  = false
+#     lifecycle_rules = [
+#       {
+#         action_type = "SetStorageClass"
+#         condition = { age = 30 }
+#         storage_class = "NEARLINE"
+#       },
+#       {
+#         action_type = "Delete"
+#         condition = { age = 365 }
+#       }
+#     ]
+#   }
+# }
+
+# ── BigQuery ───────────────────────────────────────────────────────────────────
+# Uncomment and customize to override defaults:
+#
+# bigquery_datasets = {
+#   analytics = {
+#     description = "Analytics dataset"
+#     location    = "US"
+#     tables = {
+#       fact_sales = {
+#         schema_json = jsonencode([
+#           { name = "id", type = "INT64", mode = "REQUIRED" },
+#           { name = "amount", type = "FLOAT64", mode = "REQUIRED" },
+#         ])
+#       }
+#     }
+#   }
+# }
+
+# ── IAM Custom Roles ───────────────────────────────────────────────────────────
+# Default roles are defined in variables.tf — customize here if needed:
+#
+# iam_custom_roles = {
+#   custom_role = {
+#     title       = "Custom Role"
+#     description = "Custom role description"
+#     permissions = ["bigquery.tables.get", "storage.objects.list"]
+#   }
+# }
+
+# ── Service Accounts ───────────────────────────────────────────────────────────
+# Default service accounts are defined in variables.tf.
+# Customize or add additional accounts here:
+#
+# service_accounts = {
+#   additional-sa = {
+#     display_name = "Additional Service Account"
+#     description  = "For custom workloads"
+#     roles = ["roles/storage.objectAdmin"]
+#   }
+# }

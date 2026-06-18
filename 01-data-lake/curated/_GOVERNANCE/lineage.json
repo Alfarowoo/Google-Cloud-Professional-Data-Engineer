@@ -1,0 +1,331 @@
+{
+  "description": "Column-level lineage tracking for the Curated (Gold) layer",
+  "version": "1.0.0",
+  "updated_at": "2026-06-18T11:31:59.101864",
+  "datasets": {
+    "curated.orders": {
+      "source": "clean.orders + clean.customers + clean.products",
+      "columns": {
+        "order_id": {
+          "source": "clean.orders.order_id",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "customer_id": {
+          "source": "clean.orders.customer_id",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "customer_name": {
+          "source": "clean.customers.name",
+          "transformations": [
+            "join_customers"
+          ]
+        },
+        "customer_email": {
+          "source": "clean.customers.email",
+          "transformations": [
+            "join_customers"
+          ]
+        },
+        "tier": {
+          "source": "clean.customers.tier",
+          "transformations": [
+            "join_customers"
+          ]
+        },
+        "region_id": {
+          "source": "clean.customers.region_id",
+          "transformations": [
+            "join_customers"
+          ]
+        },
+        "product_id": {
+          "source": "clean.orders.product_id",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "product_name": {
+          "source": "clean.products.name",
+          "transformations": [
+            "join_products"
+          ]
+        },
+        "product_category": {
+          "source": "clean.products.category",
+          "transformations": [
+            "join_products"
+          ]
+        },
+        "product_subcategory": {
+          "source": "clean.products.subcategory",
+          "transformations": [
+            "join_products"
+          ]
+        },
+        "quantity": {
+          "source": "clean.orders.quantity",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "unit_price": {
+          "source": "clean.orders.unit_price",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "total_amount": {
+          "source": "clean.orders.total_amount",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "order_date": {
+          "source": "clean.orders.order_date",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "status": {
+          "source": "clean.orders.status",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "payment_method": {
+          "source": "clean.orders.payment_method",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "channel": {
+          "source": "clean.orders.channel",
+          "transformations": [
+            "pass_through"
+          ]
+        }
+      }
+    },
+    "curated.customers": {
+      "source": "clean.customers",
+      "columns": {
+        "master_record_id": {
+          "source": "generated",
+          "transformations": [
+            "scd_surrogate_key"
+          ]
+        },
+        "customer_id": {
+          "source": "clean.customers.customer_id",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "name": {
+          "source": "clean.customers.name",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "email": {
+          "source": "clean.customers.email",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "signup_date": {
+          "source": "clean.customers.signup_date",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "tier": {
+          "source": "clean.customers.tier",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "region_id": {
+          "source": "clean.customers.region_id",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "is_active": {
+          "source": "clean.customers.is_active",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "scd_version": {
+          "source": "generated",
+          "transformations": [
+            "scd_type_2_versioning"
+          ]
+        },
+        "valid_from": {
+          "source": "clean.customers.signup_date",
+          "transformations": [
+            "scd_type_2_versioning"
+          ]
+        },
+        "valid_to": {
+          "source": "generated",
+          "transformations": [
+            "scd_type_2_versioning"
+          ]
+        },
+        "is_current": {
+          "source": "generated",
+          "transformations": [
+            "scd_type_2_versioning"
+          ]
+        }
+      }
+    },
+    "curated.products": {
+      "source": "clean.products",
+      "columns": {
+        "product_id": {
+          "source": "clean.products.product_id",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "name": {
+          "source": "clean.products.name",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "category": {
+          "source": "clean.products.category",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "subcategory": {
+          "source": "clean.products.subcategory",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "unit_price": {
+          "source": "clean.products.unit_price",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "cost_price": {
+          "source": "clean.products.cost_price",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "supplier_id": {
+          "source": "clean.products.supplier_id",
+          "transformations": [
+            "pass_through"
+          ]
+        },
+        "absolute_margin": {
+          "source": "clean.products.unit_price, cost_price",
+          "transformations": [
+            "derived: unit_price - cost_price"
+          ]
+        },
+        "profit_margin_pct": {
+          "source": "clean.products.unit_price, cost_price",
+          "transformations": [
+            "derived: (unit - cost) / unit * 100"
+          ]
+        },
+        "markup_pct": {
+          "source": "clean.products.unit_price, cost_price",
+          "transformations": [
+            "derived: (unit - cost) / cost * 100"
+          ]
+        }
+      }
+    },
+    "curated.daily_aggregates": {
+      "source": "clean.orders + clean.customers + clean.events",
+      "columns": {
+        "aggregate_date": {
+          "source": "clean.orders.order_date",
+          "transformations": [
+            "cast_to_date",
+            "group_by"
+          ]
+        },
+        "total_orders": {
+          "source": "clean.orders.order_id",
+          "transformations": [
+            "count",
+            "group_by_date"
+          ]
+        },
+        "total_revenue": {
+          "source": "clean.orders.total_amount",
+          "transformations": [
+            "sum",
+            "group_by_date"
+          ]
+        },
+        "avg_order_value": {
+          "source": "clean.orders.total_amount",
+          "transformations": [
+            "mean",
+            "group_by_date"
+          ]
+        },
+        "revenue_std": {
+          "source": "clean.orders.total_amount",
+          "transformations": [
+            "std",
+            "group_by_date"
+          ]
+        },
+        "total_units_sold": {
+          "source": "clean.orders.quantity",
+          "transformations": [
+            "sum",
+            "group_by_date"
+          ]
+        },
+        "avg_units_per_order": {
+          "source": "clean.orders.quantity",
+          "transformations": [
+            "mean",
+            "group_by_date"
+          ]
+        },
+        "most_common_status": {
+          "source": "clean.orders.status",
+          "transformations": [
+            "mode",
+            "group_by_date"
+          ]
+        },
+        "new_customers": {
+          "source": "clean.customers.signup_date",
+          "transformations": [
+            "count",
+            "group_by_date"
+          ]
+        },
+        "total_events": {
+          "source": "clean.events.event_id",
+          "transformations": [
+            "count",
+            "group_by_date"
+          ]
+        }
+      }
+    }
+  }
+}

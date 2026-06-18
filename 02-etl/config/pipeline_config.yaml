@@ -1,0 +1,133 @@
+# =============================================================================
+# ETL Pipeline Configuration
+# =============================================================================
+# All paths are relative to the 02-etl/ directory root.
+
+pipeline:
+  name: "enterprise-etl"
+  version: "1.0.0"
+  environment: "local"  # local, dev, staging, prod
+  correlation_id_prefix: "etl"
+
+sources:
+  csv:
+    enabled: true
+    path: "sources/data/orders.csv"
+    schema: "sources/schemas/order_schema.json"
+    delimiter: ","
+    has_header: true
+    encoding: "utf-8"
+    null_values: ["", "NULL", "null", "NA", "N/A"]
+
+  json:
+    enabled: true
+    path: "sources/data/customers.json"
+    newline_delimited: true
+    encoding: "utf-8"
+    flatten_nested: true
+
+  api:
+    enabled: true
+    base_url: "http://localhost:8000"
+    endpoints:
+      orders: "/api/orders"
+      customers: "/api/customers"
+      products: "/api/products"
+      events: "/api/events"
+    batch_size: 1000
+    timeout: 30  # seconds
+    auth:
+      type: "none"  # none, bearer, basic, api_key
+      credentials:
+        # For production, load from secrets manager
+        username: ""
+        password: ""
+        token: ""
+    rate_limit:
+      requests_per_second: 10
+      max_retries_on_429: 3
+
+validation:
+  fail_fast: false
+  null_threshold: 0.05  # 5% max null rate for required fields
+  schema:
+    enabled: true
+    strict: false  # when true, additional properties cause rejection
+  business:
+    enabled: true
+    rules:
+      - "positive_prices"
+      - "valid_dates"
+      - "valid_status_transitions"
+      - "referential_integrity"
+  quality:
+    enabled: true
+    checks:
+      null_rate:
+        max_threshold: 0.05
+      range:
+        enabled: true
+      format:
+        enabled: true
+        email_regex: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+
+retry:
+  max_attempts: 3
+  base_delay: 1.0   # seconds
+  max_delay: 60.0
+  exponential_base: 2.0
+  jitter: true
+
+dead_letter_queue:
+  enabled: true
+  path: "logs/dlq"
+  max_size: 10000
+  include_payload: true
+
+transformation:
+  date_format: "%Y-%m-%d"
+  datetime_format: "%Y-%m-%dT%H:%M:%S"
+  currency_code: "USD"
+  locale: "en_US"
+
+loading:
+  format: "parquet"  # parquet, bigquery
+  output_dir: "../01-data-lake/raw"
+  partition_by: "date"
+  partition_granularity: "day"  # day, month, year
+  compression: "snappy"
+  bigquery:
+    project_id: "your-project-id"
+    dataset: "ecommerce"
+    location: "US"
+    create_disposition: "CREATE_IF_NEEDED"
+    write_disposition: "WRITE_APPEND"
+  sqlite:
+    # Used as BigQuery mock when GCP is not available
+    db_path: "data/bigquery_mock.db"
+    create_tables: true
+
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  format: "json"  # json, text
+  output:
+    console: true
+    file:
+      enabled: true
+      path: "logs"
+      rotation: "1 day"
+      retention: "30 days"
+  structured:
+    include_correlation_id: true
+    include_timestamp: true
+    include_level: true
+    include_module: true
+
+monitoring:
+  metrics_enabled: true
+  metrics_output: "logs/metrics"
+  alert_on_failure: true
+  alert_thresholds:
+    error_rate: 0.1       # Alert if > 10% error rate
+    latency_seconds: 300  # Alert if pipeline takes > 5 minutes
+    null_rate: 0.05       # Alert if > 5% nulls

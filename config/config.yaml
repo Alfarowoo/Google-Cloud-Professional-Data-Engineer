@@ -1,0 +1,66 @@
+# ─── Project Configuration ────────────────────────────────────
+project:
+  name: "google-cloud-data-engineer-platform"
+  version: "1.0.0"
+  environment: "local"  # local | dev | staging | prod
+
+# ─── GCP Configuration ───────────────────────────────────────
+gcp:
+  project_id: "dev-project"
+  region: "us-central1"
+  zone: "us-central1-a"
+
+# ─── Storage (Data Lake) ─────────────────────────────────────
+storage:
+  raw_bucket: "data-lake-raw"
+  clean_bucket: "data-lake-clean"
+  curated_bucket: "data-lake-curated"
+  location: "US"
+  storage_class: "STANDARD"
+
+# ─── BigQuery (Data Warehouse) ────────────────────────────────
+bigquery:
+  dataset: "analytics"
+  location: "US"
+  default_partition_type: "DAY"
+  default_cluster_columns:
+    - "date"
+    - "region_id"
+
+# ─── Pub/Sub (Streaming) ─────────────────────────────────────
+pubsub:
+  topics:
+    transactions: "transactions"
+    web_events: "web-events"
+    clicks: "clicks"
+  subscription_ack_deadline: 60
+
+# ─── Data Quality ─────────────────────────────────────────────
+data_quality:
+  enabled: true
+  fail_on_error: false
+  alert_on_failure: true
+  rules_path: "08-data-quality/rules/"
+
+# ─── Monitoring ──────────────────────────────────────────────
+monitoring:
+  log_level: "INFO"
+  enable_detailed_logging: true
+  metrics_namespace: "data-platform"
+
+# ─── Emulators (Local Development) ───────────────────────────
+emulators:
+  pubsub:
+    host: "localhost"
+    port: 8085
+  gcs:
+    endpoint: "http://localhost:9000"
+    access_key: "minioadmin"
+    secret_key: "minioadmin"
+  bigquery:
+    # Uses PostgreSQL mock on local
+    host: "localhost"
+    port: 5432
+    database: "data_platform"
+    user: "platform"
+    password: "platform_pass"

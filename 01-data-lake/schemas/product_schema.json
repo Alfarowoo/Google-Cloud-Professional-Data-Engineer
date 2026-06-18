@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Product",
+  "description": "Schema for raw e-commerce product data. One record per product.",
+  "type": "object",
+  "properties": {
+    "product_id": {
+      "type": "integer",
+      "description": "Unique identifier for the product"
+    },
+    "name": {
+      "type": "string",
+      "description": "Product name"
+    },
+    "category": {
+      "type": "string",
+      "description": "High-level product category (e.g. Electronics, Clothing)"
+    },
+    "subcategory": {
+      "type": "string",
+      "description": "Product subcategory within the main category"
+    },
+    "unit_price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Current retail price of the product"
+    },
+    "cost_price": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Cost price of the product (for margin calculations)"
+    },
+    "supplier_id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Reference to the supplier of this product"
+    }
+  },
+  "required": ["product_id", "name", "category", "unit_price", "cost_price", "supplier_id"],
+  "additionalProperties": false
+}

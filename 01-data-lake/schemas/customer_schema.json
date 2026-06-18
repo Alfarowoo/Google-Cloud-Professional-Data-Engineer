@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Customer",
+  "description": "Schema for raw e-commerce customer data. One record per customer.",
+  "type": "object",
+  "properties": {
+    "customer_id": {
+      "type": "integer",
+      "description": "Unique identifier for the customer"
+    },
+    "name": {
+      "type": "string",
+      "description": "Full name of the customer"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "description": "Email address of the customer"
+    },
+    "signup_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date when the customer signed up (ISO 8601 date)"
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["bronze", "silver", "gold", "platinum"],
+      "description": "Customer loyalty tier"
+    },
+    "region_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Geographic region identifier for the customer"
+    },
+    "is_active": {
+      "type": "boolean",
+      "description": "Whether the customer account is currently active"
+    }
+  },
+  "required": ["customer_id", "name", "email", "signup_date", "tier", "region_id", "is_active"],
+  "additionalProperties": false
+}

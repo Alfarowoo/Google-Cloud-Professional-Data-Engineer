@@ -1,0 +1,237 @@
+data_catalog:
+  description: Enterprise Data Lake - Curated (Gold) Layer
+  version: 1.0.0
+  updated_at: '2026-06-18T11:31:59.033336'
+  datasets:
+    curated.orders:
+      description: Enriched order data with customer name, email, tier, region and
+        product details. One row per order line item. Partitioned by order_date.
+      layer: curated (gold)
+      partitioned_by:
+      - order_date
+      format: parquet (zstd)
+      fields:
+      - name: order_id
+        type: Int64
+        description: Unique order identifier
+        nullable: false
+      - name: customer_id
+        type: Int64
+        description: Customer reference
+        nullable: false
+      - name: customer_name
+        type: Utf8
+        description: Customer full name
+        nullable: true
+      - name: customer_email
+        type: Utf8
+        description: Customer email address
+        nullable: true
+      - name: tier
+        type: Utf8
+        description: Customer loyalty tier (bronze/silver/gold/platinum)
+        nullable: true
+      - name: region_id
+        type: Int32
+        description: Customer geographic region
+        nullable: true
+      - name: product_id
+        type: Int64
+        description: Product reference
+        nullable: false
+      - name: product_name
+        type: Utf8
+        description: Product name
+        nullable: true
+      - name: product_category
+        type: Utf8
+        description: Product category
+        nullable: true
+      - name: product_subcategory
+        type: Utf8
+        description: Product subcategory
+        nullable: true
+      - name: quantity
+        type: Int32
+        description: Number of units ordered
+        nullable: false
+      - name: unit_price
+        type: Float64
+        description: Price per unit
+        nullable: false
+      - name: total_amount
+        type: Float64
+        description: Total line item amount
+        nullable: false
+      - name: order_date
+        type: Datetime
+        description: Date and time the order was placed
+        nullable: false
+      - name: status
+        type: Utf8
+        description: Order status
+        nullable: true
+      - name: payment_method
+        type: Utf8
+        description: Payment method used
+        nullable: true
+      - name: channel
+        type: Utf8
+        description: Sales channel
+        nullable: true
+      - name: processed_at
+        type: Utf8
+        description: Timestamp when the record was processed
+        nullable: true
+    curated.customers:
+      description: Customer master table with SCD Type 2 metadata. Tracks customer
+        attributes over time with valid_from, valid_to, and is_current flags.
+      layer: curated (gold)
+      partitioned_by: []
+      format: parquet (zstd)
+      fields:
+      - name: master_record_id
+        type: Utf8
+        description: SCD surrogate key
+        nullable: false
+      - name: customer_id
+        type: Int64
+        description: Natural key from source
+        nullable: false
+      - name: name
+        type: Utf8
+        description: Customer full name
+        nullable: true
+      - name: email
+        type: Utf8
+        description: Customer email
+        nullable: true
+      - name: signup_date
+        type: Date
+        description: Customer signup date
+        nullable: true
+      - name: tier
+        type: Utf8
+        description: Loyalty tier
+        nullable: true
+      - name: region_id
+        type: Int32
+        description: Geographic region
+        nullable: true
+      - name: is_active
+        type: Boolean
+        description: Whether the account is active
+        nullable: true
+      - name: scd_version
+        type: Int32
+        description: SCD version number
+        nullable: false
+      - name: valid_from
+        type: Date
+        description: Start date of this version
+        nullable: false
+      - name: valid_to
+        type: Date
+        description: End date of this version (null = current)
+        nullable: true
+      - name: is_current
+        type: Boolean
+        description: Whether this is the current version
+        nullable: false
+      scd_type: 2
+    curated.products:
+      description: Product catalog with category hierarchy and margin calculations.
+        One row per product. Includes profit margin and markup percentage.
+      layer: curated (gold)
+      partitioned_by: []
+      format: parquet (zstd)
+      fields:
+      - name: product_id
+        type: Int64
+        description: Unique product identifier
+        nullable: false
+      - name: name
+        type: Utf8
+        description: Product name
+        nullable: true
+      - name: category
+        type: Utf8
+        description: Product category
+        nullable: true
+      - name: subcategory
+        type: Utf8
+        description: Product subcategory
+        nullable: true
+      - name: unit_price
+        type: Float64
+        description: Retail price
+        nullable: false
+      - name: cost_price
+        type: Float64
+        description: Cost price
+        nullable: false
+      - name: supplier_id
+        type: Int32
+        description: Supplier reference
+        nullable: true
+      - name: absolute_margin
+        type: Float64
+        description: Absolute profit margin (unit - cost)
+        nullable: false
+      - name: profit_margin_pct
+        type: Float64
+        description: Profit margin as percentage of unit price
+        nullable: false
+      - name: markup_pct
+        type: Float64
+        description: Markup as percentage of cost price
+        nullable: false
+    curated.daily_aggregates:
+      description: Pre-aggregated daily business metrics including order volume, revenue,
+        average order value, new customer counts, and event breakdowns by type. Partitioned
+        by aggregate_date.
+      layer: curated (gold)
+      partitioned_by:
+      - aggregate_date
+      format: parquet (zstd)
+      fields:
+      - name: aggregate_date
+        type: Date
+        description: Date of aggregation
+        nullable: false
+      - name: total_orders
+        type: UInt32
+        description: Total number of orders placed
+        nullable: false
+      - name: total_revenue
+        type: Float64
+        description: Total revenue from orders
+        nullable: false
+      - name: avg_order_value
+        type: Float64
+        description: Average value per order
+        nullable: true
+      - name: revenue_std
+        type: Float64
+        description: Standard deviation of order amounts
+        nullable: true
+      - name: total_units_sold
+        type: Int64
+        description: Total units sold across all orders
+        nullable: false
+      - name: avg_units_per_order
+        type: Float64
+        description: Average units per order
+        nullable: true
+      - name: most_common_status
+        type: Utf8
+        description: Most frequent order status for the day
+        nullable: true
+      - name: new_customers
+        type: UInt32
+        description: Number of new customer signups
+        nullable: false
+      - name: total_events
+        type: UInt32
+        description: Total user events recorded
+        nullable: false

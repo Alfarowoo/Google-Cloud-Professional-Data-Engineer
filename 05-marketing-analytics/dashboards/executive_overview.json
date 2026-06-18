@@ -1,0 +1,209 @@
+{
+  "dashboard": {
+    "title": "Executive Marketing Overview",
+    "theme": "LIGHT",
+    "layout": {
+      "columns": 12,
+      "rowHeight": 60
+    },
+    "dataSources": [
+      {
+        "id": "marketing_data",
+        "type": "FILE_UPLOAD",
+        "description": "Aggregated marketing performance data from ad platforms"
+      },
+      {
+        "id": "attribution_data",
+        "type": "FILE_UPLOAD",
+        "description": "Attribution model comparison data"
+      }
+    ]
+  },
+
+  "reports": [
+    {
+      "id": "page_overview",
+      "title": "Executive Overview",
+      "description": "Top-level KPIs and trends for executive stakeholders"
+    }
+  ],
+
+  "components": [
+    {
+      "id": "kpi_revenue",
+      "type": "SCOREBOARD",
+      "title": "Total Revenue",
+      "dataSource": "marketing_data",
+      "metric": "SUM(revenue)",
+      "comparison": {
+        "metric": "WoW Change",
+        "period": "WEEK"
+      },
+      "format": {
+        "prefix": "$",
+        "decimalPlaces": 0,
+        "color": "positive"
+      },
+      "position": { "row": 0, "col": 0, "width": 3, "height": 2 }
+    },
+    {
+      "id": "kpi_roas",
+      "type": "SCOREBOARD",
+      "title": "ROAS",
+      "dataSource": "marketing_data",
+      "metric": "SUM(revenue) / SUM(spend)",
+      "comparison": {
+        "metric": "WoW Change",
+        "period": "WEEK"
+      },
+      "format": {
+        "suffix": "x",
+        "decimalPlaces": 2,
+        "color": "positive"
+      },
+      "position": { "row": 0, "col": 3, "width": 3, "height": 2 }
+    },
+    {
+      "id": "kpi_cpa",
+      "type": "SCOREBOARD",
+      "title": "CPA",
+      "dataSource": "marketing_data",
+      "metric": "SUM(spend) / SUM(conversions)",
+      "comparison": {
+        "metric": "WoW Change",
+        "period": "WEEK"
+      },
+      "format": {
+        "prefix": "$",
+        "decimalPlaces": 2,
+        "color": "negative"
+      },
+      "position": { "row": 0, "col": 6, "width": 3, "height": 2 }
+    },
+    {
+      "id": "kpi_cac",
+      "type": "SCOREBOARD",
+      "title": "CAC",
+      "dataSource": "marketing_data",
+      "metric": "SUM(spend) / COUNT_DISTINCT(campaign_id)",
+      "comparison": {
+        "metric": "WoW Change",
+        "period": "WEEK"
+      },
+      "format": {
+        "prefix": "$",
+        "decimalPlaces": 2,
+        "color": "neutral"
+      },
+      "position": { "row": 0, "col": 9, "width": 3, "height": 2 }
+    },
+    {
+      "id": "kpi_cltv",
+      "type": "SCOREBOARD",
+      "title": "CLTV",
+      "dataSource": "marketing_data",
+      "metric": "AVG(revenue) * 4 * 3",
+      "comparison": {
+        "metric": "WoW Change",
+        "period": "WEEK"
+      },
+      "format": {
+        "prefix": "$",
+        "decimalPlaces": 2,
+        "color": "positive"
+      },
+      "position": { "row": 0, "col": 9, "width": 3, "height": 2 }
+    },
+
+    {
+      "id": "chart_revenue_by_platform",
+      "type": "STACKED_BAR",
+      "title": "Revenue by Platform",
+      "dataSource": "marketing_data",
+      "dimension": "date",
+      "breakdown": "platform",
+      "metric": "SUM(revenue)",
+      "position": { "row": 2, "col": 0, "width": 6, "height": 4 }
+    },
+    {
+      "id": "chart_channel_mix",
+      "type": "DONUT",
+      "title": "Channel Mix — Spend Distribution",
+      "dataSource": "marketing_data",
+      "dimension": "platform",
+      "metric": "SUM(spend)",
+      "showLabels": true,
+      "showPercentage": true,
+      "position": { "row": 2, "col": 6, "width": 6, "height": 4 }
+    },
+    {
+      "id": "chart_roas_trend",
+      "type": "LINE",
+      "title": "ROAS Trend (Weekly)",
+      "dataSource": "marketing_data",
+      "dimension": "date",
+      "metric": "SUM(revenue) / SUM(spend)",
+      "timeGranularity": "WEEK",
+      "showTrendLine": true,
+      "position": { "row": 6, "col": 0, "width": 12, "height": 4 }
+    },
+    {
+      "id": "table_campaign_performance",
+      "type": "TABLE",
+      "title": "Campaign Performance",
+      "dataSource": "marketing_data",
+      "columns": [
+        { "field": "campaign_name", "label": "Campaign", "sortable": true },
+        { "field": "platform", "label": "Platform", "sortable": true },
+        { "field": "SUM(spend)", "label": "Spend", "sortable": true, "format": "currency" },
+        { "field": "SUM(revenue)", "label": "Revenue", "sortable": true, "format": "currency" },
+        { "field": "SUM(revenue) / SUM(spend)", "label": "ROAS", "sortable": true, "format": "number:2" },
+        { "field": "SUM(conversions)", "label": "Conversions", "sortable": true },
+        { "field": "SUM(spend) / SUM(conversions)", "label": "CPA", "sortable": true, "format": "currency" }
+      ],
+      "pageSize": 20,
+      "position": { "row": 10, "col": 0, "width": 12, "height": 6 }
+    },
+    {
+      "id": "chart_attribution_comparison",
+      "type": "SIDE_BY_BAR",
+      "title": "Attribution Model Comparison",
+      "dataSource": "attribution_data",
+      "dimension": "channel",
+      "breakdown": "model",
+      "metric": "SUM(attributed_value)",
+      "position": { "row": 16, "col": 0, "width": 12, "height": 5 }
+    },
+    {
+      "id": "chart_geo_performance",
+      "type": "GEO_MAP",
+      "title": "Geographic Performance",
+      "dataSource": "marketing_data",
+      "dimension": "region",
+      "metric": "SUM(revenue)",
+      "colorPalette": "BLUE_GREEN",
+      "position": { "row": 21, "col": 0, "width": 12, "height": 5 }
+    }
+  ],
+
+  "styles": {
+    "colors": {
+      "primary": "#1A73E8",
+      "secondary": "#34A853",
+      "accent": "#FBBC04",
+      "negative": "#EA4335",
+      "background": "#FFFFFF"
+    },
+    "fonts": {
+      "header": "Google Sans",
+      "body": "Roboto"
+    }
+  },
+
+  "metadata": {
+    "created": "2026-06-01",
+    "version": "1.0",
+    "author": "Data Engineering Team",
+    "description": "Executive dashboard for marketing analytics platform. Features top KPI cards with WoW trends, revenue breakdown by platform, channel mix analysis, ROAS trends, campaign performance table, attribution model comparison, and geographic performance map."
+  }
+}

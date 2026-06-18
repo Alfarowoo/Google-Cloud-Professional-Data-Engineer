@@ -1,0 +1,221 @@
+{
+  "dashboard": {
+    "title": "Campaign Analytics",
+    "theme": "LIGHT",
+    "layout": {
+      "columns": 12,
+      "rowHeight": 60
+    },
+    "dataSources": [
+      {
+        "id": "campaign_data",
+        "type": "FILE_UPLOAD",
+        "description": "Campaign-level performance data and metadata"
+      },
+      {
+        "id": "creative_data",
+        "type": "FILE_UPLOAD",
+        "description": "Creative/ad-level performance metrics"
+      },
+      {
+        "id": "audience_data",
+        "type": "FILE_UPLOAD",
+        "description": "Audience segment performance and insights"
+      }
+    ]
+  },
+
+  "reports": [
+    {
+      "id": "page_campaign_drilldown",
+      "title": "Campaign Drill-Down",
+      "description": "Detailed campaign performance analysis"
+    }
+  ],
+
+  "components": [
+    {
+      "id": "filter_date_range",
+      "type": "DATE_RANGE",
+      "title": "Date Range",
+      "dataSource": "campaign_data",
+      "dimension": "date",
+      "position": { "row": 0, "col": 0, "width": 3, "height": 1 }
+    },
+    {
+      "id": "filter_platform",
+      "type": "DROPDOWN",
+      "title": "Platform",
+      "dataSource": "campaign_data",
+      "dimension": "platform",
+      "position": { "row": 0, "col": 3, "width": 2, "height": 1 }
+    },
+    {
+      "id": "filter_campaign_type",
+      "type": "DROPDOWN",
+      "title": "Campaign Type",
+      "dataSource": "campaign_data",
+      "dimension": "type",
+      "position": { "row": 0, "col": 5, "width": 2, "height": 1 }
+    },
+
+    {
+      "id": "kpi_total_spend",
+      "type": "SCOREBOARD",
+      "title": "Total Spend",
+      "dataSource": "campaign_data",
+      "metric": "SUM(spend)",
+      "format": { "prefix": "$", "decimalPlaces": 0 },
+      "position": { "row": 1, "col": 0, "width": 2, "height": 2 }
+    },
+    {
+      "id": "kpi_total_revenue",
+      "type": "SCOREBOARD",
+      "title": "Total Revenue",
+      "dataSource": "campaign_data",
+      "metric": "SUM(revenue)",
+      "format": { "prefix": "$", "decimalPlaces": 0, "color": "positive" },
+      "position": { "row": 1, "col": 2, "width": 2, "height": 2 }
+    },
+    {
+      "id": "kpi_total_conversions",
+      "type": "SCOREBOARD",
+      "title": "Conversions",
+      "dataSource": "campaign_data",
+      "metric": "SUM(conversions)",
+      "format": { "decimalPlaces": 0 },
+      "position": { "row": 1, "col": 4, "width": 2, "height": 2 }
+    },
+    {
+      "id": "kpi_avg_roas",
+      "type": "SCOREBOARD",
+      "title": "Avg ROAS",
+      "dataSource": "campaign_data",
+      "metric": "SUM(revenue) / SUM(spend)",
+      "format": { "suffix": "x", "decimalPlaces": 2, "color": "positive" },
+      "position": { "row": 1, "col": 6, "width": 2, "height": 2 }
+    },
+
+    {
+      "id": "chart_daily_performance",
+      "type": "TIME_SERIES",
+      "title": "Daily Campaign Performance",
+      "dataSource": "campaign_data",
+      "dimension": "date",
+      "metrics": [
+        { "metric": "SUM(spend)", "label": "Spend", "color": "#EA4335" },
+        { "metric": "SUM(revenue)", "label": "Revenue", "color": "#34A853" }
+      ],
+      "position": { "row": 3, "col": 0, "width": 12, "height": 4 }
+    },
+    {
+      "id": "table_campaign_drilldown",
+      "type": "TABLE",
+      "title": "Campaign Drill-Down",
+      "dataSource": "campaign_data",
+      "columns": [
+        { "field": "campaign_name", "label": "Campaign", "sortable": true, "pin": "left" },
+        { "field": "platform", "label": "Platform", "sortable": true },
+        { "field": "type", "label": "Type", "sortable": true },
+        { "field": "SUM(impressions)", "label": "Impressions", "sortable": true, "format": "number:0" },
+        { "field": "SUM(clicks)", "label": "Clicks", "sortable": true, "format": "number:0" },
+        { "field": "SUM(spend)", "label": "Spend", "sortable": true, "format": "currency" },
+        { "field": "SUM(revenue)", "label": "Revenue", "sortable": true, "format": "currency" },
+        { "field": "SUM(conversions)", "label": "Conv.", "sortable": true, "format": "number:0" },
+        { "field": "SUM(clicks) / SUM(impressions)", "label": "CTR", "sortable": true, "format": "percentage:2" },
+        { "field": "SUM(spend) / SUM(clicks)", "label": "CPC", "sortable": true, "format": "currency" },
+        { "field": "SUM(spend) / SUM(conversions)", "label": "CPA", "sortable": true, "format": "currency" },
+        { "field": "SUM(revenue) / SUM(spend)", "label": "ROAS", "sortable": true, "format": "number:2" }
+      ],
+      "pageSize": 50,
+      "allowDrillDown": true,
+      "position": { "row": 7, "col": 0, "width": 12, "height": 8 }
+    },
+
+    {
+      "id": "chart_funnel_analysis",
+      "type": "FUNNEL",
+      "title": "Campaign Funnel Analysis",
+      "dataSource": "campaign_data",
+      "stages": [
+        { "label": "Impressions", "metric": "SUM(impressions)", "color": "#4285F4" },
+        { "label": "Clicks", "metric": "SUM(clicks)", "color": "#34A853" },
+        { "label": "Conversions", "metric": "SUM(conversions)", "color": "#FBBC04" }
+      ],
+      "showPercentages": true,
+      "position": { "row": 15, "col": 0, "width": 4, "height": 5 }
+    },
+    {
+      "id": "chart_audience_insights",
+      "type": "HORIZONTAL_BAR",
+      "title": "Performance by Target Audience",
+      "dataSource": "audience_data",
+      "dimension": "target_audience",
+      "metric": "SUM(revenue)",
+      "sortOrder": "DESC",
+      "position": { "row": 15, "col": 4, "width": 4, "height": 5 }
+    },
+    {
+      "id": "chart_creative_performance",
+      "type": "STACKED_BAR",
+      "title": "Creative Performance by Type",
+      "dataSource": "creative_data",
+      "dimension": "creative_type",
+      "breakdown": "platform",
+      "metric": "SUM(clicks)",
+      "position": { "row": 15, "col": 8, "width": 4, "height": 5 }
+    },
+
+    {
+      "id": "chart_budget_utilization",
+      "type": "GAUGE",
+      "title": "Budget Utilization",
+      "dataSource": "campaign_data",
+      "metric": "SUM(spend)",
+      "target": "SUM(budget)",
+      "position": { "row": 20, "col": 0, "width": 4, "height": 3 }
+    },
+    {
+      "id": "chart_campaign_type_breakdown",
+      "type": "PIE",
+      "title": "Spend by Campaign Type",
+      "dataSource": "campaign_data",
+      "dimension": "type",
+      "metric": "SUM(spend)",
+      "showPercentage": true,
+      "position": { "row": 20, "col": 4, "width": 4, "height": 3 }
+    },
+    {
+      "id": "table_weekly_trend",
+      "type": "HEATMAP",
+      "title": "Weekly Performance Heatmap",
+      "dataSource": "campaign_data",
+      "rowDimension": "campaign_name",
+      "colDimension": "WEEK(date)",
+      "metric": "SUM(revenue)",
+      "colorPalette": "GREEN_RED",
+      "position": { "row": 20, "col": 8, "width": 4, "height": 3 }
+    }
+  ],
+
+  "styles": {
+    "colors": {
+      "primary": "#4285F4",
+      "secondary": "#34A853",
+      "accent": "#FBBC04",
+      "negative": "#EA4335",
+      "background": "#FFFFFF"
+    },
+    "fonts": {
+      "header": "Google Sans",
+      "body": "Roboto"
+    }
+  },
+
+  "metadata": {
+    "created": "2026-06-01",
+    "version": "1.0",
+    "author": "Data Engineering Team",
+    "description": "Campaign analytics dashboard for deep-dive analysis. Includes campaign drill-down with interactive filters, daily performance time series, funnel analysis, audience insights, creative performance breakdown, budget utilization gauge, and weekly performance heatmap."
+  }
+}

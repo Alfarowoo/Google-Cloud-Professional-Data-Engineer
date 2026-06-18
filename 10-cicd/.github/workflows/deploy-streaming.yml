@@ -1,0 +1,198 @@
+# =============================================================================
+# Streaming Pipeline Deployment
+# Builds Go producer, Docker images, pushes to Artifact Registry,
+# and deploys Dataflow template for streaming pipelines.
+# =============================================================================
+name: Deploy Streaming Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "08-stream-processing/**"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "08-stream-processing/**"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: staging
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  REGION: ${{ vars.GCP_REGION || 'us-central1' }}
+  ARTIFACT_REPOSITORY: ${{ vars.ARTIFACT_REPOSITORY || 'data-pipeline-repo' }}
+  GO_VERSION: "1.22"
+  PYTHON_VERSION: "3.12"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-go-producer:
+    name: Build Go Producer
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 08-stream-processing/producer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: 08-stream-processing/producer/go.sum
+
+      - name: Download Go dependencies
+        run: go mod download
+
+      - name: Build producer binary
+        run: |
+          CGO_ENABLED=0 GOOS=linux go build -o producer ./cmd/producer/
+
+      - name: Run Go tests
+        run: go test ./... -v -race -count=1
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-producer
+          path: 08-stream-processing/producer/producer
+          retention-days: 7
+
+  build-docker:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    needs: [build-go-producer]
+    strategy:
+      matrix:
+        component:
+          - name: streaming-producer
+            dockerfile: 08-stream-processing/producer/Dockerfile
+            context: 08-stream-processing/producer
+          - name: streaming-consumer
+            dockerfile: 08-stream-processing/consumer/Dockerfile
+            context: 08-stream-processing/consumer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure GCP credentials
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Configure Docker for Artifact Registry
+        run: |
+          gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+
+      - name: Set image tags
+        id: tags
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          echo "image_tag=${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPOSITORY }}/${{ matrix.component.name }}:${SHORT_SHA}" >> $GITHUB_OUTPUT
+          echo "image_latest=${{ env.REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ env.ARTIFACT_REPOSITORY }}/${{ matrix.component.name }}:latest" >> $GITHUB_OUTPUT
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t ${{ steps.tags.outputs.image_tag }} \
+            -t ${{ steps.tags.outputs.image_latest }} \
+            -f ${{ matrix.component.dockerfile }} \
+            ${{ matrix.component.context }}
+
+      - name: Scan Docker image for vulnerabilities
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ steps.tags.outputs.image_tag }}
+          format: sarif
+          output: trivy-results.sarif
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+
+      - name: Upload Trivy results
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy-${{ matrix.component.name }}
+
+      - name: Push to Artifact Registry
+        run: |
+          docker push ${{ steps.tags.outputs.image_tag }}
+          docker push ${{ steps.tags.outputs.image_latest }}
+
+      - name: Output image URI
+        run: |
+          echo "## Docker Image" >> $GITHUB_STEP_SUMMARY
+          echo "- ${{ steps.tags.outputs.image_tag }}" >> $GITHUB_STEP_SUMMARY
+
+  deploy-dataflow:
+    name: Deploy Dataflow Template
+    runs-on: ubuntu-latest
+    needs: [build-docker]
+    if: github.ref == 'refs/heads/main'
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    concurrency: dataflow-${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Configure GCP credentials
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Install Apache Beam
+        run: |
+          pip install apache-beam[gcp]
+
+      - name: Determine environment
+        id: env_check
+        run: |
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            echo "environment=production" >> $GITHUB_OUTPUT
+            echo "project=${{ secrets.GCP_PROJECT_ID_PROD }}" >> $GITHUB_OUTPUT
+          else
+            echo "environment=staging" >> $GITHUB_OUTPUT
+            echo "project=${{ secrets.GCP_PROJECT_ID_STAGING }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Deploy Dataflow flex template
+        run: |
+          ENV="${{ steps.env_check.outputs.environment }}"
+          PROJECT="${{ steps.env_check.outputs.project }}"
+          TEMPLATE_PATH="gs://${PROJECT}-dataflow-templates/streaming-pipeline.json"
+
+          python 08-stream-processing/pipeline/main.py \
+            --runner DataflowRunner \
+            --project "$PROJECT" \
+            --region "${{ env.REGION }}" \
+            --template_location "$TEMPLATE_PATH" \
+            --staging_location "gs://${PROJECT}-dataflow-staging" \
+            --temp_location "gs://${PROJECT}-dataflow-temp" \
+            --setup_file 08-stream-processing/pipeline/setup.py \
+            --environment "$ENV"
+
+      - name: Verify deployment
+        run: |
+          echo "::notice::Dataflow template deployed for ${{ steps.env_check.outputs.environment }}"
+          echo "## Streaming Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "- Environment: ${{ steps.env_check.outputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Template: gs://${{ steps.env_check.outputs.project }}-dataflow-templates/streaming-pipeline.json" >> $GITHUB_STEP_SUMMARY

@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.egg
+*.so
+*.whl
+dist/
+build/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+.terraform.lock.hcl
+
+# Docker
+.docker/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing
+.htmlcov/
+.coverage
+coverage.xml
+.pytest_cache/
+
+# Logs
+*.log
+logs/
+!logs/.gitkeep
+
+# Data (large generated files)
+*.parquet
+*.avro
+*.orc
+!**/schemas/*.avsc
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# gcloud config
+google-cloud-sdk/

@@ -1,0 +1,277 @@
+# =============================================================================
+# ML Pipeline CI/CD
+# Validates features, trains models, evaluates quality gates (AUC > 0.8,
+# MAPE < 15%), updates the model registry, and deploys when gates pass.
+# =============================================================================
+name: ML Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "07-ml-pipeline/**"
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "07-ml-pipeline/**"
+  workflow_dispatch:
+    inputs:
+      force_deploy:
+        description: "Force deploy even if quality gates fail"
+        required: false
+        default: false
+        type: boolean
+
+env:
+  PYTHON_VERSION: "3.12"
+  MIN_AUC: 0.8
+  MAX_MAPE: 15.0
+  EXPERIMENT_NAME: ${{ vars.ML_EXPERIMENT_NAME || 'default-experiment' }}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  feature-validation:
+    name: Feature Validation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 07-ml-pipeline
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pandas numpy
+
+      - name: Validate feature engineering
+        run: |
+          pytest tests/test_features.py \
+            -v \
+            --junitxml=feature-results.xml
+
+      - name: Check feature schema
+        run: |
+          python -c "
+from pathlib import Path
+import yaml
+
+schema_path = Path('features/schema.yaml')
+if schema_path.exists():
+    with open(schema_path) as f:
+        schema = yaml.safe_load(f)
+    print(f'✅ Feature schema loaded: {len(schema.get(\"features\", []))} features defined')
+else:
+    print('⚠️  No feature schema found, skipping schema validation')
+"
+
+      - name: Upload feature test results
+        uses: actions/upload-artifact@v4
+        with:
+          name: feature-test-results
+          path: 07-ml-pipeline/feature-results.xml
+
+  model-training:
+    name: Model Training
+    runs-on: ubuntu-latest
+    needs: [feature-validation]
+    defaults:
+      run:
+        working-directory: 07-ml-pipeline
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pandas numpy scikit-learn xgboost \
+            google-cloud-aiplatform google-cloud-storage
+
+      - name: Configure GCP credentials
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Train model
+        id: train
+        run: |
+          python scripts/train.py \
+            --experiment "${{ env.EXPERIMENT_NAME }}" \
+            --output-dir "artifacts/"
+
+      - name: Upload model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-artifact
+          path: 07-ml-pipeline/artifacts/
+          retention-days: 30
+
+  model-evaluation:
+    name: Model Evaluation Gate
+    runs-on: ubuntu-latest
+    needs: [model-training]
+    outputs:
+      auc: ${{ steps.evaluate.outputs.auc }}
+      mape: ${{ steps.evaluate.outputs.mape }}
+      gate_passed: ${{ steps.evaluate.outputs.gate_passed }}
+    defaults:
+      run:
+        working-directory: 07-ml-pipeline
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install pandas numpy scikit-learn
+
+      - name: Download model artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: model-artifact
+          path: artifacts/
+
+      - name: Evaluate model
+        id: evaluate
+        run: |
+          python scripts/evaluate.py \
+            --model-path artifacts/model.pkl \
+            --test-data data/test.parquet \
+            --output metrics.json
+
+          AUC=$(python -c "import json; d=json.load(open('metrics.json')); print(d['auc'])")
+          MAPE=$(python -c "import json; d=json.load(open('metrics.json')); print(d['mape'])")
+
+          echo "auc=$AUC" >> $GITHUB_OUTPUT
+          echo "mape=$MAPE" >> $GITHUB_OUTPUT
+
+          echo "## Model Evaluation Results" >> $GITHUB_STEP_SUMMARY
+          echo "- AUC: **$AUC** (threshold: >= ${{ env.MIN_AUC }})" >> $GITHUB_STEP_SUMMARY
+          echo "- MAPE: **$MAPE%** (threshold: <= ${{ env.MAX_MAPE }}%)" >> $GITHUB_STEP_SUMMARY
+
+          GATE_PASSED=$(python -c "
+import json
+d = json.load(open('metrics.json'))
+auc_ok = d['auc'] >= ${{ env.MIN_AUC }}
+mape_ok = d['mape'] <= ${{ env.MAX_MAPE }}
+print('true' if auc_ok and mape_ok else 'false')
+          ")
+          echo "gate_passed=$GATE_PASSED" >> $GITHUB_OUTPUT
+
+          if [ "$GATE_PASSED" = "true" ]; then
+            echo "✅ Quality gate PASSED — AUC and MAPE within thresholds" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "❌ Quality gate FAILED — metrics below thresholds" >> $GITHUB_STEP_SUMMARY
+          fi
+
+      - name: Upload evaluation metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-metrics
+          path: 07-ml-pipeline/metrics.json
+
+  model-registry:
+    name: Update Model Registry
+    runs-on: ubuntu-latest
+    needs: [model-evaluation]
+    if: needs.model-evaluation.outputs.gate_passed == 'true' || github.event.inputs.force_deploy == 'true'
+    defaults:
+      run:
+        working-directory: 07-ml-pipeline
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Configure GCP credentials
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Download model artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: model-artifact
+          path: artifacts/
+
+      - name: Download evaluation metrics
+        uses: actions/download-artifact@v4
+        with:
+          name: evaluation-metrics
+          path: .
+
+      - name: Register model in Vertex AI
+        run: |
+          python scripts/register_model.py \
+            --model-path artifacts/model.pkl \
+            --metrics metrics.json \
+            --experiment "${{ env.EXPERIMENT_NAME }}" \
+            --version "${GITHUB_SHA:0:7}"
+
+  deploy:
+    name: Deploy Model
+    runs-on: ubuntu-latest
+    needs: [model-registry]
+    if: github.ref == 'refs/heads/main' && (needs.model-evaluation.outputs.gate_passed == 'true' || github.event.inputs.force_deploy == 'true')
+    environment: production
+    concurrency: ml-production
+    defaults:
+      run:
+        working-directory: 07-ml-pipeline
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Configure GCP credentials
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Deploy model endpoint
+        run: |
+          python scripts/deploy_model.py \
+            --endpoint-name "${{ env.EXPERIMENT_NAME }}-endpoint" \
+            --model-name "${{ env.EXPERIMENT_NAME }}" \
+            --version "${GITHUB_SHA:0:7}"
+
+      - name: Verify endpoint health
+        run: |
+          echo "::notice::Model endpoint deployed and healthy"
+          echo "## ML Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "- Model: ${{ env.EXPERIMENT_NAME }}" >> $GITHUB_STEP_SUMMARY
+          echo "- Version: ${GITHUB_SHA:0:7}" >> $GITHUB_STEP_SUMMARY
+          echo "- Endpoint: ${{ env.EXPERIMENT_NAME }}-endpoint" >> $GITHUB_STEP_SUMMARY

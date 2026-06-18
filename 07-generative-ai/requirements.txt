@@ -1,0 +1,53 @@
+# Enterprise RAG Platform - Dependencies
+# Architecture: Document AI -> Vector Search -> LLM Generation
+# Local: PyMuPDF -> ChromaDB -> Sentence Transformers
+
+# ============================================================
+# Core RAG Pipeline
+# ============================================================
+
+# Document Processing
+pymupdf>=1.23.0              # PDF parsing (alternative to Document AI)
+pdfplumber>=0.10.0           # PDF text extraction (fallback)
+PyPDF2>=3.0.0                # PDF extraction (fallback)
+python-docx>=1.0.0           # DOCX file support
+beautifulsoup4>=4.12.0       # HTML parsing
+lxml>=5.0.0                  # XML/HTML parser
+
+# Embeddings & Vector Store
+sentence-transformers>=3.0.0 # Local embeddings (analogous to Vertex AI Embeddings)
+chromadb>=0.5.0              # Local vector store (analogous to Vertex AI Vector Search)
+
+# LLM Generation (optional - for local generation)
+# transformers>=4.36.0       # HuggingFace transformers for local LLM
+# torch>=2.1.0               # PyTorch for LLM inference
+# accelerate>=0.25.0         # Efficient model loading
+
+# ============================================================
+# Development & Testing
+# ============================================================
+
+pytest>=8.0.0                # Test framework
+pytest-cov>=5.0.0            # Test coverage
+numpy>=1.24.0                # Numerical operations
+scipy>=1.12.0                # Scientific computing (optional)
+
+# ============================================================
+# Utilities
+# ============================================================
+
+tqdm>=4.66.0                 # Progress bars
+pyyaml>=6.0.0                # Configuration files
+markdown>=3.5.0              # Markdown rendering
+
+# ============================================================
+# Installation
+# ============================================================
+# Install all dependencies:
+#   pip install -r requirements.txt
+#
+# Install with LLM support:
+#   pip install -r requirements.txt transformers torch accelerate
+#
+# Quick install (minimal):
+#   pip install sentence-transformers chromadb pymupdf numpy
