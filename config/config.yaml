@@ -55,12 +55,15 @@ emulators:
     port: 8085
   gcs:
     endpoint: "http://localhost:9000"
-    access_key: "minioadmin"
-    secret_key: "minioadmin"
+    # Override via env var; defaults are for local dev only
+    access_key: "${MINIO_ROOT_USER:-minioadmin}"
+    # Override via env var; defaults are for local dev only
+    secret_key: "${MINIO_ROOT_PASSWORD:-minioadmin}"
   bigquery:
     # Uses PostgreSQL mock on local
     host: "localhost"
     port: 5432
     database: "data_platform"
     user: "platform"
-    password: "platform_pass"
+    # Override via env var; defaults are for local dev only
+    password: "${POSTGRES_PASSWORD:-platform_pass}"

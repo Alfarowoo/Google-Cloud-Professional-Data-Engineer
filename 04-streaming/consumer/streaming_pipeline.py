@@ -37,17 +37,12 @@ from apache_beam.io import ReadFromPubSub, WriteToText
 from apache_beam.io.parquetio import WriteToParquet
 from apache_beam.metrics import Metrics
 from apache_beam.options.pipeline_options import (
-    GoogleCloudOptions,
     PipelineOptions,
     StandardOptions,
-    SetupOptions,
-    WorkerOptions,
 )
 from apache_beam.transforms.window import (
     FixedWindows,
-    SlidingWindows,
     TimestampedValue,
-    PaneInfo,
 )
 
 import pyarrow as pa
@@ -223,8 +218,12 @@ class AnomalyDetectorFn(beam.DoFn):
 
         # Update history: add current, trim oldest
         history.add(count)
-        # We can't easily trim in bag state, so we'll manage size via clear+add
-        # This is a simplification - in production use a more robust approach
+        all_vals = list(history.read())
+        if len(all_vals) > self.HISTORY_WINDOWS:
+            # Trim by clearing and re-adding only the last N values
+            history.clear()
+            for v in all_vals[-self.HISTORY_WINDOWS:]:
+                history.add(v)
 
 
 class WindowMetadataFn(beam.DoFn):

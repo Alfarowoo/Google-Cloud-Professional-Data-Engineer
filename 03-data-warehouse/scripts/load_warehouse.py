@@ -26,12 +26,9 @@ No GCP dependencies required — runs fully offline.
 
 import argparse
 import datetime
-import os
-import sys
 from pathlib import Path
 
 import polars as pl
-import numpy as np
 
 # ---------------------------------------------------------------------------
 # Constants

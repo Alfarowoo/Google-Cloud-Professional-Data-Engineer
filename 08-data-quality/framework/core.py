@@ -198,10 +198,13 @@ class QualityRule(QualityCheck):
             num_failures = bad.height
             failures = bad.select([pl.col(self.column)]).to_dicts()
 
-        # 4. Expression mode — eval across rows
+        # 4. Expression mode — safe eval across rows
         elif self.expression is not None:
+            from framework.safe_eval import safe_eval, SafeExpressionError
+
             try:
-                local_expr = compile(self.expression, "<rule>", "eval")
+                # Quick syntax validation via compile (still safe — only checks syntax)
+                compile(self.expression, "<rule>", "eval")
             except SyntaxError as exc:
                 return QualityResult(
                     check_name=self.name,
@@ -210,12 +213,12 @@ class QualityRule(QualityCheck):
                     passed=False,
                     detail=f"Expression syntax error: {exc}",
                 )
-            # Build a boolean mask per row
+            # Build a boolean mask per row using safe_eval
             passed_mask = pl.Series([True] * df.height, dtype=pl.Boolean)
             for i, row in enumerate(df.iter_rows(named=True)):
                 try:
-                    result = bool(eval(local_expr, {"__builtins__": {}}, row))
-                except Exception:
+                    result = safe_eval(self.expression, row)
+                except (SafeExpressionError, Exception):
                     result = False
                 if not result:
                     passed_mask[i] = False

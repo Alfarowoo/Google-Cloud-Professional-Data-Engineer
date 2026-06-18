@@ -13,6 +13,7 @@ import polars as pl
 import yaml
 
 from framework.core import QualityCheck, QualityResult, Severity
+from framework.safe_eval import safe_eval, SafeExpressionError
 
 
 # ---------------------------------------------------------------------------
@@ -233,7 +234,8 @@ class BusinessRuleCheck(QualityCheck):
     ) -> Dict[str, Any]:
         expression = rule["expression"]
         try:
-            compiled = compile(expression, "<rule>", "eval")
+            # Quick syntax validation
+            compile(expression, "<rule>", "eval")
         except SyntaxError as exc:
             result["passed"] = False
             result["detail"] = f"Expression syntax error: {exc}"
@@ -241,10 +243,10 @@ class BusinessRuleCheck(QualityCheck):
 
         num = 0
         failures: List[Dict[str, Any]] = []
-        for i, row in enumerate(df.iter_rows(named=True)):
+        for row in df.iter_rows(named=True):
             try:
-                valid = bool(eval(compiled, {"__builtins__": {}}, row))
-            except Exception:
+                valid = safe_eval(expression, row)
+            except (SafeExpressionError, Exception):
                 valid = False
             if not valid:
                 num += 1

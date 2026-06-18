@@ -237,6 +237,11 @@ make run-all
 make quality-report
 ```
 
+> **🔐 Credentials**
+> - **Local dev**: Copy `.env.example` to `.env` and fill in your local credentials. Defaults work out of the box for local emulators.
+> - **GCP**: All secrets (DB passwords, API keys, service accounts) are managed via **Secret Manager**. Never commit secrets to the repository.
+> - The `docker-compose.yml` and `config/config.yaml` reference environment variables with safe defaults for local development.
+
 ### GCP Deployment
 
 ```bash
