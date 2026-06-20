@@ -15,6 +15,8 @@ import pandas as pd
 import pytest
 from datetime import datetime, timedelta
 
+pytestmark = pytest.mark.unit
+
 from deploy.model_monitor import (
     compute_psi,
     compute_ks_test,

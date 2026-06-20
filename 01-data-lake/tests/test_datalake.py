@@ -25,6 +25,8 @@ import polars as pl
 import pytest
 import yaml
 
+pytestmark = pytest.mark.unit
+
 # ---------------------------------------------------------------------------
 # Module imports — add project root to sys.path
 # ---------------------------------------------------------------------------

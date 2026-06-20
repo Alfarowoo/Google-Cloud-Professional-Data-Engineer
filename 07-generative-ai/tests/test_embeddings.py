@@ -7,7 +7,11 @@ import tempfile
 import shutil
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+pytestmark = pytest.mark.unit
 
 import numpy as np
 from embeddings.embedding_pipeline import EmbeddingPipeline, EmbeddingCache

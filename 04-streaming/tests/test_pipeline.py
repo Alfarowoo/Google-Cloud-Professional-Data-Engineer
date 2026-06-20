@@ -14,6 +14,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
 import apache_beam as beam
 from apache_beam.testing.test_pipeline import TestPipeline
 from apache_beam.testing.util import assert_that, equal_to, is_not_empty
@@ -33,6 +34,8 @@ from streaming_pipeline import (
     EVENT_PARQUET_SCHEMA,
 )
 from deduplication import DeduplicateFn
+
+pytestmark = [pytest.mark.integration]
 
 
 def _make_event(event_type: str, data: dict, ts: str | None = None) -> bytes:

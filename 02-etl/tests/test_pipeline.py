@@ -14,6 +14,8 @@ from typing import Any, Generator
 import polars as pl
 import pytest
 
+pytestmark = pytest.mark.integration
+
 from pipelines.etl_batch import ETLPipeline
 from pipelines.utils import PipelineConfig, setup_logging, get_logger
 

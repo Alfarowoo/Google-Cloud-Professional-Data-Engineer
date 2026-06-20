@@ -8,8 +8,12 @@ and expected behavior.
 import sys
 from pathlib import Path
 
+import pytest
+
 # Add parent to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+pytestmark = pytest.mark.unit
 
 from rag.chunking_strategies import (
     FixedSizeChunker,

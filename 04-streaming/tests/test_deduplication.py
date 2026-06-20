@@ -14,6 +14,8 @@ import time
 import unittest
 from pathlib import Path
 
+import pytest
+
 
 # Add consumer to path
 CONSUMER_DIR = Path(__file__).parent.parent / "consumer"
@@ -25,6 +27,8 @@ from deduplication import (
     idempotent_write,
     extract_event_id,
 )
+
+pytestmark = [pytest.mark.unit]
 
 
 class TestWindowedDeduplicationState(unittest.TestCase):

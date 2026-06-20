@@ -5,6 +5,8 @@ from __future__ import annotations
 import polars as pl
 import pytest
 
+pytestmark = pytest.mark.unit
+
 from pipelines.transformers.data_cleaner import DataCleaner
 from pipelines.transformers.data_enricher import DataEnricher
 from pipelines.transformers.aggregator import (

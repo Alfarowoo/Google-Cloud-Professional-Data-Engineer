@@ -13,6 +13,8 @@ import time
 import unittest
 from pathlib import Path
 
+import pytest
+
 # Add parent to path for producer import
 PRODUCER_DIR = Path(__file__).parent.parent / "producer"
 sys.path.insert(0, str(PRODUCER_DIR))
@@ -24,6 +26,8 @@ from event_producer import (
     make_transaction,
     traffic_multiplier,
 )
+
+pytestmark = [pytest.mark.unit]
 
 
 class TestEventFormat(unittest.TestCase):

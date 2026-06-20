@@ -13,6 +13,8 @@ from pipelines.extractors.csv_extractor import CSVExtractor
 from pipelines.extractors.json_extractor import JSONExtractor
 from pipelines.extractors.api_extractor import APIExtractor
 
+pytestmark = pytest.mark.unit
+
 
 class TestCSVExtractor:
     """Tests for CSVExtractor."""

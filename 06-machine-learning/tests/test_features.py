@@ -15,6 +15,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+pytestmark = pytest.mark.unit
+
 from features.feature_engineering import (
     create_date_features,
     create_customer_features,

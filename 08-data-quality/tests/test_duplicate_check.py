@@ -5,6 +5,8 @@ from __future__ import annotations
 import polars as pl
 import pytest
 
+pytestmark = pytest.mark.unit
+
 from framework.checks.duplicate_check import DuplicateCheck
 from framework.core import Severity
 

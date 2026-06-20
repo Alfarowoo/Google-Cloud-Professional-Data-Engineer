@@ -12,6 +12,8 @@ import polars as pl
 import pytest
 import yaml
 
+pytestmark = pytest.mark.integration
+
 from framework.alerts import AlertManager
 from framework.checks.business_rule import BusinessRuleCheck
 from framework.checks.duplicate_check import DuplicateCheck

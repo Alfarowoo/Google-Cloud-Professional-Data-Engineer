@@ -71,13 +71,13 @@ run-all: ## Run entire platform (local)
 
 # ─── Testing ──────────────────────────────────────────────────
 test: ## Run all tests
-	& $(ACTIVATE); pytest tests/ --cov=./ --cov-report=html -v
+	& $(ACTIVATE); pytest --cov=./ --cov-report=html -v
 
 test-unit: ## Run unit tests only
-	& $(ACTIVATE); pytest tests/ -m unit -v
+	& $(ACTIVATE); pytest -m unit -v
 
 test-integration: ## Run integration tests
-	& $(ACTIVATE); pytest tests/ -m integration -v
+	& $(ACTIVATE); pytest -m integration -v
 
 test-datalake: ## Test Data Lake
 	& $(ACTIVATE); cd 01-data-lake; pytest tests/ -v

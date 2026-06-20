@@ -13,7 +13,11 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+pytestmark = pytest.mark.integration
 
 from pipelines.ad_platform_connector import (
     GoogleAdsConnector,

@@ -19,6 +19,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+pytestmark = pytest.mark.unit
+
 from models.sales_forecast import (
     generate_sales_data,
     train_prophet_model,

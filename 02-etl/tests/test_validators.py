@@ -5,6 +5,8 @@ from __future__ import annotations
 import polars as pl
 import pytest
 
+pytestmark = pytest.mark.unit
+
 from pipelines.validators.schema_validator import SchemaValidator
 from pipelines.validators.business_validator import BusinessValidator
 from pipelines.validators.quality_validator import QualityValidator

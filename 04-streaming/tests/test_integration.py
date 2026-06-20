@@ -24,6 +24,7 @@ import time
 import unittest
 from pathlib import Path
 
+import pytest
 import requests
 
 # Add project paths
@@ -32,6 +33,8 @@ sys.path.insert(0, str(PROJECT_ROOT / "consumer"))
 sys.path.insert(0, str(PROJECT_ROOT / "simulator"))
 
 from config import SIMULATION_CONFIG as CFG
+
+pytestmark = [pytest.mark.integration]
 
 EMULATOR_HOST = "localhost:18086"  # Different port to avoid conflict with running instances
 EMULATOR_URL = f"http://{EMULATOR_HOST}"

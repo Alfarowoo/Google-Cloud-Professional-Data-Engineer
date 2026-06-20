@@ -9,6 +9,8 @@ import polars as pl
 import pytest
 import yaml
 
+pytestmark = pytest.mark.unit
+
 from framework.checks.business_rule import BusinessRuleCheck
 from framework.core import Severity
 

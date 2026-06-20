@@ -5,6 +5,8 @@ from __future__ import annotations
 import polars as pl
 import pytest
 
+pytestmark = pytest.mark.unit
+
 from framework.checks.null_check import NullCheck
 from framework.core import Severity
 

@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+testpaths = [
+    "01-data-lake/tests",
+    "02-etl/tests",
+    "03-data-warehouse/tests",
+    "04-streaming/tests",
+    "05-marketing-analytics/tests",
+    "06-machine-learning/tests",
+    "07-generative-ai/tests",
+    "08-data-quality/tests",
+]
+markers = [
+    "unit: Tests that run in isolation without external dependencies",
+    "integration: Tests that require external services or full pipeline integration",
+]
+norecursedirs = [".git", ".venv", "__pycache__", "*.egg-info", ".pytest_cache"]
